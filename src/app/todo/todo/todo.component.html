@@ -1,18 +1,82 @@
 <div class="row">
-  <div class="col">
+
+  <!-- WAITING -->
+  <div class="col-md-3">
+    <h4>Waiting</h4>
+
     <ol class="list-group">
-      @for (todo of todos; track todo) {
+      @for (todo of todoService.waiting(); track todo.id) {
         <li class="list-group-item">
           {{todo.name}} : {{todo.content}}
-          <i (click)="deleteTodo(todo)" class="fa fa-trash" aria-hidden="true"></i>
+
+          <button class="btn btn-warning btn-sm"
+            (click)="todoService.updateStatus(todo.id, 'in progress')">
+            Start
+          </button>
+
+          <i (click)="deleteTodo(todo)"
+             class="fa fa-trash"
+             aria-hidden="true"></i>
         </li>
       }
     </ol>
   </div>
-  <div class="col">
-    name: <input [(ngModel)]="todo.name" type="text" class="form-control">
-    content: <input [(ngModel)]="todo.content" type="text" class="form-control">
-    <button (click)="addTodo()" [disabled]="!todo.name.trim() || !todo.content.trim()"
-    class="btn btn-primary m-2">add</button>
+
+  <!-- IN PROGRESS -->
+  <div class="col-md-3">
+    <h4>In Progress</h4>
+
+    <ol class="list-group">
+      @for (todo of todoService.inProgress(); track todo.id) {
+        <li class="list-group-item">
+          {{todo.name}} : {{todo.content}}
+
+          <button class="btn btn-success btn-sm"
+            (click)="todoService.updateStatus(todo.id, 'done')">
+            Done
+          </button>
+
+          <i (click)="deleteTodo(todo)"
+             class="fa fa-trash"
+             aria-hidden="true"></i>
+        </li>
+      }
+    </ol>
+  </div>
+
+  <!-- DONE -->
+  <div class="col-md-3">
+    <h4>Done</h4>
+
+    <ol class="list-group">
+      @for (todo of todoService.done(); track todo.id) {
+        <li class="list-group-item">
+          {{todo.name}} : {{todo.content}}
+
+          <i (click)="deleteTodo(todo)"
+             class="fa fa-trash"
+             aria-hidden="true"></i>
+        </li>
+      }
+    </ol>
+  </div>
+
+  <!-- FORMULAIRE EXISTANT -->
+  <div class="col-md-3">
+    name:
+    <input [(ngModel)]="todo.name"
+           type="text"
+           class="form-control">
+
+    content:
+    <input [(ngModel)]="todo.content"
+           type="text"
+           class="form-control">
+
+    <button (click)="addTodo()"
+      [disabled]="!todo.name.trim() || !todo.content.trim()"
+      class="btn btn-primary m-2">
+      add
+    </button>
   </div>
 </div>

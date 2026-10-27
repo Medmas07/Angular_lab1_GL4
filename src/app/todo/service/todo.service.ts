@@ -1,5 +1,5 @@
-import { Injectable, inject } from '@angular/core';
-import { Todo } from '../model/todo';
+import { Injectable, inject,computed, signal } from '@angular/core';
+import { Todo,TodoStatus } from '../model/todo';
 import { LoggerService } from '../../services/logger.service';
 
 let n = 1;
@@ -10,15 +10,60 @@ let n = 1;
 export class TodoService {
   private loggerService = inject(LoggerService);
 
-  private todos: Todo[] = [];
+  private nextId= 4;
+  private readonly _todos = signal<Todo[]>([
+    {
+      id: 1,
+      name: 'Apprendre Angular',
+      content: 'Comprendre Signals',
+      status: 'waiting'
+    },
+    {
+      id: 2,
+      name: 'Faire le TP',
+      content: 'Développer Todo',
+      status: 'in progress'
+    },
+    {
+      id: 3,
+      name: 'Installer VS Code',
+      content: 'Préparer environnement',
+      status: 'done'
+    }
+  ]);
 
-  /**
-   * elle retourne la liste des todos
-   *
-   * @returns Todo[]
-   */
-  getTodos(): Todo[] {
-    return this.todos;
+  // Lecture publique, modification privée
+  readonly todos = this._todos.asReadonly();
+
+  // Listes calculées automatiquement
+  readonly waiting = computed(() =>
+    this.todos().filter(todo =>
+      todo.status === 'waiting'
+    )
+  );
+
+  readonly inProgress = computed(() =>
+    this.todos().filter(todo =>
+      todo.status === 'in progress'
+    )
+  );
+
+  readonly done = computed(() =>
+    this.todos().filter(todo =>
+      todo.status === 'done'
+    )
+  );
+
+   // Changer le statut
+  updateStatus(id: number, status: TodoStatus) {
+
+    this._todos.update(todos =>
+      todos.map(todo =>
+        todo.id === id
+          ? { ...todo, status: status }
+          : todo
+      )
+    );
   }
 
   /**
@@ -27,8 +72,19 @@ export class TodoService {
    * @param todo: Todo
    *
    */
-  addTodo(todo: Todo): void {
-    this.todos.push(todo);
+  addTodo(name:string , content: string){
+    if(!name.trim() || !content.trim())return;
+    const nouveauTodo: Todo = {
+      id: this.nextId++,
+      name: name.trim(),
+      content: content.trim(),
+      status:"waiting"
+    };
+
+    this._todos.update(todos=>[
+      ...todos,
+      nouveauTodo
+    ]);
   }
 
   /**
@@ -37,13 +93,8 @@ export class TodoService {
    * @param todo: Todo
    * @returns boolean
    */
-  deleteTodo(todo: Todo): boolean {
-    const index = this.todos.indexOf(todo);
-    if (index > -1) {
-      this.todos.splice(index, 1);
-      return true;
-    }
-    return false;
+  deleteTodo(id: number) {
+    this._todos.update(todos =>todos.filter(todo => todo.id !== id));
   }
 
   /**

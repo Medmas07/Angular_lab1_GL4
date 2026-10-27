@@ -12,19 +12,28 @@ import { FormsModule } from '@angular/forms';
     imports: [FormsModule]
 })
 export class TodoComponent {
-  private todoService = inject(TodoService);
 
-  todos: Todo[] = [];
-  todo = new Todo();
-  constructor() {
-    this.todos = this.todoService.getTodos();
-  }
+  readonly todoService = inject(TodoService);
+
+  todo = {
+    name: '',
+    content: ''
+  };
+
   addTodo() {
-    this.todoService.addTodo(this.todo);
-    this.todo = new Todo();
+    if (!this.todo.name.trim() || !this.todo.content.trim()) {
+      return;
+    }
+
+    this.todoService.addTodo(
+      this.todo.name,
+      this.todo.content
+    );
+
+    this.todo = { name: '', content: '' };
   }
 
   deleteTodo(todo: Todo) {
-    this.todoService.deleteTodo(todo);
+    this.todoService.deleteTodo(todo.id);
   }
 }
