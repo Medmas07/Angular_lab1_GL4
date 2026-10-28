@@ -21,7 +21,11 @@ export class LoginComponent {
   login(credentials: CredentialsDto) {
     this.authService.login(credentials).subscribe({
       next: (response) => {
-        localStorage.setItem('token', response.id);
+        this.authService.saveSession(response,credentials.email);
+        if (!this.authService.isAuthenticated()) {
+          this.toastr.error('Session invalide ou expirée');
+          return;
+        }
         this.toastr.success(`Bienvenu chez vous :)`);
         this.router.navigate([APP_ROUTES.cv]);
       },
