@@ -1,6 +1,6 @@
-import { Injectable, inject } from "@angular/core";
+import { Injectable, inject, signal } from "@angular/core";
 import { Cv } from "../model/cv";
-import { Observable, Subject } from "rxjs";
+import { Observable, tap } from "rxjs";
 import { HttpClient, HttpParams } from "@angular/common/http";
 import { API } from "../../../config/api.config";
 
@@ -11,14 +11,12 @@ export class CvService {
   private http = inject(HttpClient);
 
   private cvs: Cv[] = [];
-  /**
-   * Le subject permettant de créer le flux des cvs sélectionnés
-   */
-  #selectCvSuject$ = new Subject<Cv>();
-  /**
-   * Le flux des cvs sélectionnés
-   */
-  selectCv$ = this.#selectCvSuject$.asObservable();
+  private readonly _cvList = signal<Cv[]>([]);
+  readonly cvList = this._cvList.asReadonly();
+
+  private readonly _selectedCv = signal<Cv | null>(null);
+  readonly selectedCv = this._selectedCv.asReadonly();
+
   constructor() {
     this.cvs = [
       new Cv(1, "aymen", "sellaouti", "teacher", "as.jpg", "1234", 40),
@@ -35,6 +33,9 @@ export class CvService {
    */
   getFakeCvs(): Cv[] {
     return this.cvs;
+  }
+  setCvList(cvs: Cv[]): void {
+    this._cvList.set([...cvs]);
   }
 
   /**
@@ -57,11 +58,20 @@ export class CvService {
    *
    */
   deleteCvById(id: number): Observable<any> {
-    return this.http.delete<any>(API.cv + id);
+    return this.http.delete<any>(API.cv + id).pipe(
+      tap(() => {
+        this._cvList.update((cvs) => cvs.filter((cv) => cv.id !== id));
+        if (this._selectedCv()?.id === id) {
+          this._selectedCv.set(null);
+        }
+      })
+    );
   }
 
   addCv(cv: Cv): Observable<Cv> {
-    return this.http.post<any>(API.cv, cv);
+    return this.http.post<Cv>(API.cv, cv).pipe(
+      tap((createdCv) => this._cvList.update((cvs) => [...cvs, createdCv]))
+    );
   }
 
   /**
@@ -98,6 +108,11 @@ export class CvService {
     const index = this.cvs.indexOf(cv);
     if (index > -1) {
       this.cvs.splice(index, 1);
+      this._cvList.update((cvs) => cvs.filter((item) => item.id !== cv.id));
+
+      if (this._selectedCv()?.id === cv.id) {
+        this._selectedCv.set(null);
+      }
       return true;
     }
     return false;
@@ -131,6 +146,6 @@ export class CvService {
    * @param cv : Le cv à ajouter dans le flux des cvs sélectionnés
    */
   selectCv(cv: Cv) {
-    this.#selectCvSuject$.next(cv);
+    this._selectedCv.set(cv);
   }
 }
