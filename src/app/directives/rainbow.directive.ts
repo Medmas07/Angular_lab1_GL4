@@ -2,7 +2,8 @@ import { Directive, HostBinding, HostListener, signal } from '@angular/core';
 
 @Directive({
   selector: 'input[appRainbow]',
-  standalone: true
+  standalone: true,
+  host: {}
 })
 
 export class RainbowDirective{
